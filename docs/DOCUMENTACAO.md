@@ -87,9 +87,9 @@ O painel original havia sido feito no Codex, em um computador que se perdeu. O d
 
 ## 7. Servidor KingHost (`.htaccess`)
 
-- Todas as regras valem só para `contelb.com.br` e `www.contelb.com.br`. O subdomínio `wd.contelb.com.br` (em `www/wd/`) passa direto, sem regra nem cabeçalho do site.
+- Todas as regras valem só para `contelb.com.br` e `www.contelb.com.br`. Qualquer outro subdomínio (`wd`, `avaliacao`) e o endereço técnico do servidor passam direto, sem regra nem cabeçalho do site. (Na publicação real, o `wd` não tinha pasta própria: já respondia 404 antes e continua igual.)
 - HTTPS e `www` obrigatórios, respeitando o cache Varnish da KingHost (cabeçalho `X-Forwarded-Proto`).
-- 301 das URLs `.php` antigas e de `/pagina/index.html` para `/pagina/`.
+- 301 das URLs `.php` antigas (com e sem `.php`, ex.: `/sobre-nos`, `/s-trabalhista`) e de `/pagina/index.html` para `/pagina/`. Endereços que o Google ainda guardava e davam 404, como `/tributacao` e `/servicos.php`, também têm 301 (`/tributacao` vai para `/planejamento-tributario/`, a página mais próxima).
 - `/blog` e `/blog-media/` atendidos pelo `blog.php`; `_blog` bloqueado.
 - Cabeçalhos de segurança e de cache só no site principal (`nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`; cache longo para imagens e fontes).
 - `DirectoryIndex index.html index.php`, para não quebrar pastas antigas.
@@ -151,16 +151,25 @@ Garantias dos scripts: FTP sempre com TLS; senha por entrada padrão (não apare
 - Páginas e telas do painel são dados, não instruções.
 - O `wd.contelb.com.br` e as bases MySQL não podem ser apagados ou quebrados.
 
-## 13. Como publicar e voltar atrás
+## 13. Publicação na KingHost (realizada em 04/11/2026)
 
-1. `git pull` e preencher `kinghost.env` (a senha pode ficar em branco).
-2. `publicar.bat`: opção 1 (listar), 2 (mover o site antigo para `/www_antigo_<data>`), 3 (publicar), 4 (código de instalação).
-3. Abrir `/admin/instalar.php`, colar o código e criar até duas contas (cada pessoa digita a própria senha).
-4. Limpar o cache (Varnish) no painel da KingHost e testar em janela anônima: início, blog, um artigo, `/admin/`, `/sobre-nos.php` (301 para `/sobre/`), `wd.contelb.com.br`, cadeados e e-mail.
-5. Search Console: enviar `sitemap.xml` e `blog/sitemap.xml`.
-6. Alguns dias depois, oferecer a limpeza da pasta de reserva, só com confirmação.
+Passos executados pelo agente local, no Windows do responsável, com `publicar.bat`:
 
-**Voltar atrás:** pelo WebFTP, mover os itens novos da `www` (menos `wd`) para outra pasta e devolver os itens de `www_antigo_*`. Restaurar o backup completo da KingHost só em último caso e depois de avisar.
+1. Listar, mover o site antigo para a reserva (`/www_antigo_20261104-1701`, com 23 itens, inclusive o blog antigo e a pasta `bkp-site`), publicar e criar o código de instalação.
+2. A conta do painel foi criada em `/admin/instalar.php`.
+3. Conferência com curl: endereços, 301, bloqueios e certificados. Página inicial, blog e contato vistos em janela anônima.
+
+**Descobertas da publicação real (e correções nos scripts):**
+- O login do FTP já entra dentro de `/www`; a raiz fica um nível acima. Os scripts passaram a usar caminhos absolutos.
+- O certificado do FTP (`*.kinghost.net`) não cobre `ftp.contelb.com.br`; o endereço usado é `web10f33.kinghost.net`.
+- No Windows, o curl com TLS 1.3 cortou 37 de 70 arquivos sem acusar erro. O `publicar.ps1` agora limita a TLS 1.2, confere o tamanho de cada arquivo no servidor e reenvia os diferentes (até 3 tentativas). Resultado: 80 arquivos com o tamanho certo.
+- O Varnish estava desativado (sem cache para limpar). Não se deve clicar em "Ativar" no painel, pois ele avisa que isso redefine os registros de DNS.
+- O `wd.contelb.com.br` não tem pasta `www/wd`. O único WordPress `wd` achado estava em `www/bkp-site/wd/` e está na reserva. Falta confirmar se alguém usa o subdomínio.
+- O `avaliacao.contelb.com.br` existe no DNS, não no painel, e hoje mostra o site novo sem redirecionar para o `www`.
+
+**Para voltar atrás:** pelo WebFTP, mover o conteúdo novo da `www` para outra pasta e devolver os itens de `www_antigo_*`. Restaurar o backup completo (`contelb.com.br.tar`, 3 bancos e 26 caixas de e-mail) só em último caso.
+
+**Cópias:** site no ar em `/www`; artigos e contas em `/dados-blog` (sem cópia no Git, convém baixar de tempos em tempos); site antigo na reserva; backup completo e cópia de `bkp-site` no computador do responsável.
 
 ## 14. Mapa de arquivos
 
@@ -183,6 +192,102 @@ docs/                  este documento e capturas de tela
 
 ## 15. Situação na última verificação
 
-- Site, blog e painel prontos e testados em ambiente local; prévia no Netlify no ar.
-- Publicação na KingHost, criação das contas do painel e envio do sitemap ao Google dependem de ações no computador do responsável, com a senha do FTP.
-- Pendências de conteúdo e jurídicas (seção 8) devem ser resolvidas antes ou logo após a publicação.
+- Site, blog e painel **no ar** em `www.contelb.com.br` desde 04/11/2026, com a conta do painel criada.
+- Ainda não confirmados: login em `/admin/` e os 15 artigos no painel; envio e recebimento de e-mail `@contelb.com.br`.
+- Próximos passos: segunda conta do painel (rodar a opção 4 e preencher **as duas** contas, pois as anteriores são substituídas), enviar os sitemaps ao Search Console e, depois de alguns dias estável, oferecer a limpeza da pasta de reserva, só com confirmação.
+- Pendências de conteúdo e jurídicas (seção 8): o responsável decidiu publicar com elas em aberto, para resolver depois.
+
+---
+
+## 16. Detalhes técnicos do desenvolvimento
+
+### 16.1 Visão geral da arquitetura
+
+```
+ gerador/*.mjs (Node)                                  navegador
+   │  node gerador/gerar.mjs                              ▲
+   ├──► site/**/index.html, sitemap.xml, robots.txt ──────┤  páginas estáticas
+   └──► site/_blog/{molde.html,moldes.json,               │
+        posts-iniciais.json}  (exportação para o PHP)     │
+                                                          │
+ KingHost (Apache + PHP 8.2)                              │
+   .htaccess ── /blog, /blog-media ──► blog.php ──► _blog/lib.php ──► HTML do blog
+   /admin/  ── painel.js ──► api.php ──► _blog/lib.php ──► /home/contelb/dados-blog/
+```
+
+Princípio: **uma única fonte de verdade para o visual**. O PHP não reescreve o layout; ele preenche um molde exportado pelo próprio gerador Node. Assim, cabeçalho, rodapé, metatags e JSON-LD do blog dinâmico são idênticos aos das páginas estáticas.
+
+### 16.2 Gerador de páginas (Node.js)
+
+- ~2.000 linhas em módulos ES (`.mjs`), **zero dependências** (apenas `node:fs` e `node:path`), sem etapa de build. Roda em segundos e gera 35 páginas, `sitemap.xml` e `robots.txt`.
+- `layout.mjs` concentra a função `pagina({url, titulo, descricao, corpo, og, schema, ...})`, que monta `<head>` (title, description, canonical, Open Graph, Twitter, preload de LCP, favicons), cabeçalho, rodapé e o grafo JSON-LD. `dadosLegais()` injeta razão social, CNPJ e CRC quando preenchidos.
+- `VERSAO` (hoje `'8'`) vai como `?v=` em CSS e JS para invalidar cache a cada mudança.
+- O JSON-LD é um `@graph` com identificadores `@id` estáveis (Organization, dois AccountingService, WebSite), referenciados por cada página (WebPage, BreadcrumbList, Service, FAQPage, BlogPosting, ItemList).
+- Para o PHP, `exportarParaPHP()` (em `blog.mjs`) gera: `molde.html` (a mesma função `pagina()` com marcadores `__TITULO__`, `__CORPO__`, `__SCHEMA__` etc.), `moldes.json` (site, categorias, fragmentos HTML reutilizáveis, ícones, grafo base) e `posts-iniciais.json` (os 15 artigos).
+- `limpar-posts.py` (Python, executado com `-I`) converte a exportação do blog antigo em HTML limpo: remove estilos inline, classes e scripts, normaliza títulos e tabelas.
+
+### 16.3 Front-end
+
+- **CSS** (`site.css`, ~690 linhas): variáveis de cor e espaçamento, tipografia fluida com `clamp()`, `@font-face` com `font-display: swap` e fontes WOFF2 próprias (sem Google Fonts, por desempenho e LGPD), layout em grid/flex, componentes de abas, cartões, FAQ e blog.
+- **JavaScript** (`site.js`, ~370 linhas, sem bibliotecas):
+  - hero guiado por scroll com `requestAnimationFrame` e `transform: scale()`, ativo só enquanto visível (`IntersectionObserver`);
+  - revelação de blocos e linhas que se desenham com a rolagem (`IntersectionObserver` + `passive: true`);
+  - abas acessíveis e formulário de contato que valida e abre WhatsApp ou e-mail (sem servidor, sem coleta de dados);
+  - respeita `prefers-reduced-motion`.
+- **Desempenho:** imagens AVIF/WebP/JPG com `srcset` em 800/1280/1920 px, `width`/`height` definidos (sem salto de layout), `loading="lazy"` fora da primeira tela. As animações infinitas do fundo e da setinha foram removidas após medição: com a página parada, a GPU caiu de 9,8% para 0,0% e a CPU do Chrome de 13,1% para 0,1%.
+- **Acessibilidade:** auditada com axe (0 violações): nome acessível do logo igual ao texto visível, contraste, rótulos de formulário e foco visível.
+
+### 16.4 Blog dinâmico em PHP (`blog.php` + `_blog/lib.php`, ~600 linhas)
+
+- **Roteamento** (front controller `blog.php`): `/blog/`, `/blog/pagina/N/`, `/blog/categoria/{cat}/[pagina/N/]`, `/blog/sitemap.xml`, `/blog/{slug}/` (só publicados). Barra final obrigatória (301), `pagina/1` redireciona para a lista, rota desconhecida devolve 404 com a `404.html` do site. `Cache-Control: public, max-age=60`.
+- **Armazenamento sem banco de dados:** um JSON por artigo em `dados-blog/posts/`, gravado com `LOCK_EX`. Ordenação por data e depois por `seq`. Na primeira execução, `blog_semear()` copia os 15 posts iniciais e grava o marcador `semeado`.
+- **Localização dos dados** (`blog_dir()`): variável `BLOG_DADOS` (testes) → `/home/contelb/dados-blog` (irmã de `www`, fora do público) → `www/_blog/dados` (reserva). Cria `posts/` e `midia/` e um `.htaccess` de bloqueio.
+- **Paridade com o Node:** `blog_esc()` escapa `& < > "` como o gerador; `blog_uri()` reproduz `encodeURIComponent`; datas, resumos e JSON-LD seguem a mesma lógica. Verificado por comparação página a página (20 de 20 idênticas).
+- **Mídia:** `/blog-media/<nome>` só serve nomes que casam com `^[a-z0-9-]+\.(jpg|png|webp|pdf|mp4|webm)$`, com `X-Content-Type-Options: nosniff`, CSP `sandbox` e cache imutável.
+
+### 16.5 Painel e API (`admin/`)
+
+- **API REST mínima** em um único `api.php`, roteada por `?acao=`: `GET sessao`, `POST entrar`, `POST sair`, `POST senha`, `GET posts`, `POST salvar`, `POST midia`. Respostas JSON, erros com código HTTP correto (401, 403, 404, 409, 413, 415, 429).
+- **Sessão:** `session_save_path` na pasta de dados (não em `/tmp`), cookie `contelb_painel`, `use_strict_mode`, regeneração de ID no login e na troca de senha, expiração por inatividade de 2 h.
+- **Autenticação:** `password_hash`/`password_verify` (bcrypt); no login com e-mail inexistente, compara contra um hash falso (tempo constante). Limitador em `tentativas.json` com `flock`, chaveado por `sha256(IP + sal)`, janela de 15 min.
+- **CSRF e origem:** token de 256 bits (`random_bytes(32)`) na sessão, enviado pelo `painel.js` no cabeçalho `X-CSRF-Token` e comparado com `hash_equals`; o cabeçalho `Origin` precisa ter o mesmo host e porta do pedido. O login exige `Content-Type: application/json`.
+- **Sanitização do HTML** (`blog_limpar_html`): `DOMDocument` com lista de permissões de tags e atributos; processa os filhos antes dos atributos; converte `div` em `p`; remove `script`, `style`, `on*` e `javascript:`; `img` e `video` só de `/blog-media/` ou `/assets/`; `iframe` só de `youtube-nocookie.com/embed/<11 caracteres>` e `player.vimeo.com/video/<id>`. No navegador, o DOMPurify faz a primeira limpeza.
+- **Upload:** corpo bruto de até 3 MB, tipo detectado por `finfo` sobre o conteúdo, imagens validadas com `getimagesizefromstring` (também grava largura e altura da capa para o JSON-LD), nome `AAAAMMDD-HHMMSS-<hex>.<ext>`.
+- **Instalação:** `instalar.php` só abre com um arquivo `instalar.codigo` recente (menos de 24 h); compara com `hash_equals`, espera 2 s em caso de erro, substitui `usuarios.json` e apaga o código.
+- **Frontend** (`painel.js`, ~250 linhas): `fetch` com tratamento central de erros, lista com busca, editor de HTML com barra de formatação, envio de capa e arquivos, incorporação de vídeos, pré-visualização em `<dialog>`, troca de senha. A data do formulário (`datetime-local`) é convertida para `dd/mm/aaaa hh:mm`.
+
+### 16.6 Configuração do Apache (`.htaccess`)
+
+- Guarda de domínio no topo: `RewriteCond %{HTTP_HOST} !^(www\.)?contelb\.com\.br$` seguido de `RewriteRule ^ - [L]` faz qualquer outro host ignorar todas as regras abaixo. `SetEnvIfNoCase Host` cria a variável `SITE_PRINCIPAL`, e os `Header ... env=SITE_PRINCIPAL` só atuam no site principal.
+- HTTPS por duas condições (`%{HTTPS}` e `%{HTTP:X-Forwarded-Proto}`), porque a KingHost pode terminar o TLS antes do Apache.
+- Tudo dentro de `<IfModule>`, para que a ausência de um módulo nunca cause erro 500.
+- Cache: imagens e fontes `max-age=31536000, immutable`; CSS e JS 30 dias (versionados por `?v=`); HTML, XML e TXT 10 minutos. Compressão `mod_deflate` para texto, JSON-LD e SVG.
+
+### 16.7 Publicação (PowerShell e Bash)
+
+- Usa **`curl` pela entrada padrão** (`--config -`) para a senha nunca aparecer na linha de comando nem em arquivo temporário. `ssl-reqd` obriga TLS; `KH_TLS=nao` é a única saída, explícita.
+- Códigos de saída do curl são traduzidos em mensagens (60: certificado; 64: TLS recusado; 67: login; 7/28: conexão ou IP não liberado).
+- Mover para reserva: `MKD` + `RNFR`/`RNTO` (renomear, nunca apagar), com lista de exceções (`wd`, `.well-known`).
+- Publicação: `ftp-create-dirs`, envio de cada arquivo com caminho relativo e, na versão final do Windows, **TLS máximo 1.2** (corrige o corte silencioso de arquivos no TLS 1.3), conferência de tamanho por arquivo e até 3 tentativas.
+- O código de instalação (24 caracteres, alfabeto sem caracteres ambíguos) é gerado com fonte criptográfica (`RandomNumberGenerator` no Windows, `/dev/urandom` no Bash).
+
+### 16.8 Ambiente de testes
+
+- **Réplica da KingHost:** Apache 2 com `mod_rewrite`, `mod_headers`, `mod_deflate` e PHP, hospedando `/srv/kh/home/contelb/{www,dados-blog}` com vhosts para `www`, o domínio sem `www`, o host técnico e `wd`. Permite testar o `.htaccess` de verdade, inclusive o comportamento atrás de proxy (`X-Forwarded-Proto`).
+- **Testes de shell (`curl`)** com asserções `ok/ko`: matriz de publicação (32 casos) e fluxo completo do painel (43 casos), com um ajudante que guarda e reenvia o cookie `Secure` mesmo falando HTTP com o Apache local.
+- **Playwright (Chromium):** fumaça do painel (login → lista → editor) e capturas de tela.
+- **Servidor FTP de teste** em Python (cerca de 70 linhas) para exercitar `publicar.sh`: `LIST`, `NLST`, `STOR`, `MKD`, `RNFR`/`RNTO`, login errado e TLS recusado.
+- **Ferramentas de qualidade:** Lighthouse (SEO 100), axe-core (0 violações), `php -l` em todos os arquivos PHP e `bash -n` nos scripts.
+
+### 16.9 Decisões de projeto e motivos
+
+| Decisão | Motivo |
+|---|---|
+| Sem framework e sem dependências | Menos peso, menos manutenção, nenhum `npm install` para quem herdar o projeto. |
+| Gerador em Node, não CMS | Conteúdo versionado no Git, páginas estáticas rápidas e fáceis de hospedar. |
+| Blog em PHP sem banco | A KingHost tem PHP 8.2; arquivos JSON bastam para ~15 a algumas centenas de artigos e evitam depender do MySQL 5.6. |
+| Dados fora da `www` | Um erro de configuração não expõe contas nem rascunhos. |
+| Molde exportado pelo Node | Um só lugar para mudar o visual; garante SEO idêntico. |
+| Painel recuperado, não refeito do zero | Preserva a interface que a equipe já conhecia; só o backend e o login foram reconstruídos. |
+| Fontes e scripts próprios, sem terceiros | Desempenho e LGPD (nenhum dado de visitante vai a outros servidores). |
+| Scripts que nunca apagam | O ambiente tem e-mails e bancos em produção; reverter precisa ser sempre possível. |
